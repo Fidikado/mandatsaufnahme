@@ -1,0 +1,12 @@
+# Ignore database / submitted files containing confidential client data
+submissions/
+
+# Ignore Python bytecode / caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Ignore OS files
+.DS_Store
+Thumbs.db

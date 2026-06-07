@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mandatsaufnahmeblatt - Online-Formular</title>
+    
+    <!-- Premium Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <span class="logo-icon">⚖️</span>
+                <span class="logo-text">Kanzlei Mandatsaufnahme</span>
+            </div>
+            <div class="header-meta">
+                <span class="tablet-tip">📱 Optimiert für Tablet & Touchscreen</span>
+            </div>
+        </header>
+
+        <!-- Progress Tracker (Dynamically updated via JS) -->
+        <div class="progress-container" id="progressContainer" style="display: none;">
+            <div class="progress-bar" id="progressBar"></div>
+            <div class="progress-steps" id="progressSteps">
+                <!-- Will be dynamically populated by JS based on selection -->
+            </div>
+        </div>
+
+        <!-- Main Form Area -->
+        <main class="form-card">
+            <form id="intakeForm" novalidate autocomplete="off">
+                <!-- Hidden input to store selected procedure type -->
+                <input type="hidden" id="verfahren_type" name="verfahren_type" value="ehescheidung">
+
+                <!-- STEP 0: SELECTION SCREEN -->
+                <section class="form-step active" id="step0">
+                    <div class="step-header" style="text-align: center;">
+                        <h2>Herzlich Willkommen in unserer Kanzlei</h2>
+                        <p class="step-subtitle">Bitte wählen Sie aus, um welche Rechtsangelegenheit es sich handelt:</p>
+                    </div>
+                    
+                    <div class="selection-grid">
+                        <button type="button" class="select-card" data-value="ehescheidung">
+                            <span class="select-card-icon">💔</span>
+                            <span class="select-card-title">Ehescheidung und Folgesachen</span>
+                            <span class="select-card-desc">(Ehescheidung, Folgesachen, Versorgungsausgleich)</span>
+                        </button>
+                        
+                        <button type="button" class="select-card" data-value="freiwillige">
+                            <span class="select-card-icon">👪</span>
+                            <span class="select-card-title">Freiwillige Gerichtsbarkeit</span>
+                            <span class="select-card-desc">(Sorgerecht, Umgangsrecht, Kindesunterhalt, Erbangelegenheiten)</span>
+                        </button>
+                        
+                        <button type="button" class="select-card" data-value="zivil">
+                            <span class="select-card-icon">💼</span>
+                            <span class="select-card-title">Zivil- & sonstige Angelegenheiten</span>
+                            <span class="select-card-desc">(Mietrecht, Arbeitsrecht, Insolvenzrecht, Verträge)</span>
+                        </button>
+                    </div>
+                </section>
+                
+                <!-- STEP 1: MANDANT -->
+                <section class="form-step" id="step1">
+                    <div class="step-header">
+                        <h2>Daten des Mandanten</h2>
+                        <p class="step-subtitle">Bitte füllen Sie Ihre persönlichen Daten aus. Markierte Felder (*) sind Pflichtfelder.</p>
+                    </div>
+                    
+                    <div class="form-grid">
+                        <div class="form-group col-2">
+                            <label for="mandatsaufnahme_am">Datum der Mandatsaufnahme</label>
+                            <input type="date" id="mandatsaufnahme_am" name="mandatsaufnahme_am">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="mandant_vorname">Vorname *</label>
+                            <input type="text" id="mandant_vorname" name="mandant_vorname" required placeholder="z.B. Maria">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="mandant_name">Nachname *</label>
+                            <input type="text" id="mandant_name" name="mandant_name" required placeholder="z.B. Müller">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="mandant_geburtsname">Geburtsname (falls abweichend)</label>
+                            <input type="text" id="mandant_geburtsname" name="mandant_geburtsname" placeholder="z.B. Schmidt">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="mandant_geburtsdatum">Geburtsdatum *</label>
+                            <input type="date" id="mandant_geburtsdatum" name="mandant_geburtsdatum" required>
+                        </div>
+                        
+                        <div class="form-group col-2">
+                            <label for="mandant_geburtsort">Geburtsort</label>
+                            <input type="text" id="mandant_geburtsort" name="mandant_geburtsort" placeholder="z.B. Frankfurt am Main">
+                        </div>
+                        
+                        <div class="form-group col-2">
+                            <label for="mandant_strasse_hausnummer">Straße, Hausnummer *</label>
+                            <input type="text" id="mandant_strasse_hausnummer" name="mandant_strasse_hausnummer" required placeholder="Musterstr. 12">
+                        </div>
+                        
+                        <div class="form-group col-2">
+                            <label for="mandant_plz_wohnort">PLZ, Wohnort *</label>
+                            <input type="text" id="mandant_plz_wohnort" name="mandant_plz_wohnort" required placeholder="12345 Musterstadt">
+                        </div>
+                        
+                        <div class="form-group col-2">
+                            <label>Telefonnummer *</label>
+                            <div class="input-select-group" style="display: flex; gap: 10px;">
+                                <select id="mandant_tel_typ" name="mandant_tel_typ" required style="width: 120px; height: 52px; border: 1px solid var(--color-border); border-radius: var(--radius-medium); font-family: var(--font-body); font-size: 16px; padding: 0 10px; background-color: #fff;">
+                                    <option value="mobil" selected>Mobil</option>
+                                    <option value="privat">Privat</option>
+                                </select>
+                                <input type="tel" id="mandant_tel_privat" name="mandant_tel_privat" required placeholder="z.B. 0170 1234567" style="flex-grow: 1; margin: 0;">
+                            </div>
+                        </div>
+                        
+                        <div class="form-group col-2">
+                            <label for="mandant_email_privat">E-Mail (privat) *</label>
+                            <input type="email" id="mandant_email_privat" name="mandant_email_privat" required placeholder="name@beispiel.de">
+                            <label class="checkbox-container" style="margin-top: 5px; font-weight: normal;">
+                                <input type="checkbox" id="mandant_email_optout" name="mandant_email_optout" value="true">
+                                <span class="checkbox-label" style="font-size: 13px; color: var(--color-text-muted);">Keine E-Mail-Adresse vorhanden (Abwählen)</span>
+                            </label>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="mandant_staatsangehoerigkeit">Staatsangehörigkeit</label>
+                            <input type="text" id="mandant_staatsangehoerigkeit" name="mandant_staatsangehoerigkeit" placeholder="deutsch">
+                        </div>
+
+                        <!-- Conditionally shown for Ehescheidung only -->
+                        <div class="form-grid col-2 ehescheidung-only" style="display: contents;">
+                            <div class="form-group">
+                                <label for="mandant_beruf">Beruf</label>
+                                <input type="text" id="mandant_beruf" name="mandant_beruf" placeholder="z.B. Angestellte">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="mandant_arbeitgeber">Arbeitgeber</label>
+                                <input type="text" id="mandant_arbeitgeber" name="mandant_arbeitgeber" placeholder="z.B. Muster GmbH">
+                            </div>
+                            
+                            <div class="form-group col-2">
+                                <label for="mandant_nettoverdienst">Nettoverdienst monatlich (in €)</label>
+                                <input type="number" inputmode="decimal" id="mandant_nettoverdienst" name="mandant_nettoverdienst" placeholder="z.B. 2500">
+                            </div>
+                        </div>
+
+                        <div class="form-group col-2">
+                            <label for="mandant_rs_versicherung">Rechtsschutzversicherung (Name, Vers.-Nr.)</label>
+                            <input type="text" id="mandant_rs_versicherung" name="mandant_rs_versicherung" placeholder="z.B. Allianz, Nr. 12345-AB">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- STEP 2: GEGNER -->
+                <section class="form-step" id="step2">
+                    <div class="step-header">
+                        <h2>Daten des Gegners / Ehegatten</h2>
+                        <p class="step-subtitle">Geben Sie die Informationen zur gegnerischen Partei ein.</p>
+                    </div>
+                    
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="gegner_vorname">Vorname</label>
+                            <input type="text" id="gegner_vorname" name="gegner_vorname" placeholder="z.B. Thomas">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="gegner_name">Nachname</label>
+                            <input type="text" id="gegner_name" name="gegner_name" placeholder="z.B. Müller">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="gegner_geburtsname">Geburtsname</label>
+                            <input type="text" id="gegner_geburtsname" name="gegner_geburtsname" placeholder="z.B. Weber">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="gegner_geburtsdatum_ort">Geburtsdatum & -ort</label>
+                            <input type="text" id="gegner_geburtsdatum_ort" name="gegner_geburtsdatum_ort" placeholder="z.B. 22.11.1982 in Berlin">
+                        </div>
+                        
+                        <div class="form-group col-2">
+                            <label for="gegner_strasse_hausnummer">Straße, Hausnummer</label>
+                            <input type="text" id="gegner_strasse_hausnummer" name="gegner_strasse_hausnummer" placeholder="Fliederweg 5">
+                        </div>
+                        
+                        <div class="form-group col-2">
+                            <label for="gegner_plz_wohnort">PLZ, Wohnort</label>
+                            <input type="text" id="gegner_plz_wohnort" name="gegner_plz_wohnort" placeholder="54321 Waldort">
+                        </div>
+                        
+                        <div class="form-group col-2">
+                            <label for="gegner_email_privat">E-Mail (privat)</label>
+                            <input type="email" id="gegner_email_privat" name="gegner_email_privat" placeholder="gegner@beispiel.de">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="gegner_staatsangehoerigkeit">Staatsangehörigkeit</label>
+                            <input type="text" id="gegner_staatsangehoerigkeit" name="gegner_staatsangehoerigkeit" placeholder="deutsch">
+                        </div>
+
+                        <!-- Conditionally shown for Ehescheidung only -->
+                        <div class="form-grid col-2 ehescheidung-only" style="display: contents;">
+                            <div class="form-group">
+                                <label for="gegner_beruf">Beruf</label>
+                                <input type="text" id="gegner_beruf" name="gegner_beruf" placeholder="z.B. Handwerker">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="gegner_arbeitgeber">Arbeitgeber</label>
+                                <input type="text" id="gegner_arbeitgeber" name="gegner_arbeitgeber" placeholder="z.B. Bau AG">
+                            </div>
+                            
+                            <div class="form-group col-2">
+                                <label for="gegner_nettoverdienst">Nettoverdienst monatlich (in €)</label>
+                                <input type="number" inputmode="decimal" id="gegner_nettoverdienst" name="gegner_nettoverdienst" placeholder="z.B. 2800">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- STEP 3: EHE & TRENNUNG -->
+                <section class="form-step" id="step3">
+                    <div class="step-header">
+                        <h2>Ehe- und Trennungsdaten</h2>
+                        <p class="step-subtitle">Angaben zu Hochzeit, Trennung und letzter gemeinsamer Wohnung.</p>
+                    </div>
+                    
+                    <div class="form-grid">
+                        <div class="form-group col-2">
+                            <h3 class="subsection-title">Letzte gemeinsame Adresse</h3>
+                            <p class="input-desc">Wichtig für die Bestimmung des zuständigen Gerichts.</p>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="letzte_adresse_strasse_hausnummer">Straße, Hausnummer</label>
+                            <input type="text" id="letzte_adresse_strasse_hausnummer" name="letzte_adresse_strasse_hausnummer" placeholder="Musterstr. 12">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="letzte_adresse_plz_wohnort">PLZ, Wohnort</label>
+                            <input type="text" id="letzte_adresse_plz_wohnort" name="letzte_adresse_plz_wohnort" placeholder="12345 Musterstadt">
+                        </div>
+
+                        <div class="form-group col-2"><hr class="divider"></div>
+
+                        <div class="form-group col-2">
+                            <h3 class="subsection-title">Heiratsdaten</h3>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="heiratsdaten_datum">Datum der Eheschließung</label>
+                            <input type="text" id="heiratsdaten_datum" name="heiratsdaten_datum" placeholder="z.B. 10.10.2015">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="heiratsdaten_ort">Ort der Eheschließung</label>
+                            <input type="text" id="heiratsdaten_ort" name="heiratsdaten_ort" placeholder="z.B. Frankfurt am Main">
+                        </div>
+                        
+                        <div class="form-group col-2">
+                            <label for="heiratsdaten_registernummer">Heiratsregister-Nummer</label>
+                            <input type="text" id="heiratsdaten_registernummer" name="heiratsdaten_registernummer" placeholder="z.B. H 123 / 2015">
+                        </div>
+
+                        <div class="form-group col-2"><hr class="divider"></div>
+
+                        <div class="form-group col-2">
+                            <h3 class="subsection-title">Trennungsdaten</h3>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="trennungsdaten_seit">Getrenntlebend seit</label>
+                            <input type="text" id="trennungsdaten_seit" name="trennungsdaten_seit" placeholder="z.B. 01.03.2025">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Wer zog aus?</label>
+                            <div class="toggle-group">
+                                <label class="toggle-btn">
+                                    <input type="radio" name="trennungsdaten_wer_zog_aus" value="Mandant">
+                                    <span>Mandant</span>
+                                </label>
+                                <label class="toggle-btn">
+                                    <input type="radio" name="trennungsdaten_wer_zog_aus" value="Gegner">
+                                    <span>Gegner</span>
+                                </label>
+                                <label class="toggle-btn">
+                                    <input type="radio" name="trennungsdaten_wer_zog_aus" value="keiner" checked>
+                                    <span>Keiner / Offen</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group col-2">
+                            <label for="trennungsdaten_wohin">Wer zog wohin?</label>
+                            <input type="text" id="trennungsdaten_wohin" name="trennungsdaten_wohin" placeholder="Adresse oder Freitext">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- STEP 4: KINDER -->
+                <section class="form-step" id="step4">
+                    <div class="step-header">
+                        <h2>Kinder & Sorgerecht</h2>
+                        <p class="step-subtitle">Geben Sie Informationen zu gemeinsamen Kindern und Sorgerecht an.</p>
+                    </div>
+                    
+                    <div class="children-container">
+                        <h3 class="subsection-title">Gemeinsame Kinder</h3>
+                        <div id="childrenList">
+                            <!-- Dynamically added children will go here -->
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-touch" id="addChildBtn">+ Weiteres Kind hinzufügen</button>
+                    </div>
+
+                    <hr class="divider">
+
+                    <div class="form-grid">
+                        <div class="form-group col-2">
+                            <label>Bei wem lebt das Kind / die Kinder?</label>
+                            <div class="toggle-group">
+                                <label class="toggle-btn">
+                                    <input type="radio" name="kinder_bei_wem_lebt" value="Mandant">
+                                    <span>Mandant</span>
+                                </label>
+                                <label class="toggle-btn">
+                                    <input type="radio" name="kinder_bei_wem_lebt" value="Gegner">
+                                    <span>Gegner</span>
+                                </label>
+                                <label class="toggle-btn">
+                                    <input type="radio" name="kinder_bei_wem_lebt" value="gemeinsam">
+                                    <span>Wechselmodell (gemeinsam)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Sorgerecht</label>
+                            <div class="toggle-group">
+                                <label class="toggle-btn">
+                                    <input type="checkbox" id="kinder_sorgerecht" name="kinder_sorgerecht" value="gemeinsam">
+                                    <span>Gemeinsam</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Besuchsrecht / Umgangsrecht</label>
+                            <div class="toggle-group">
+                                <label class="toggle-btn">
+                                    <input type="radio" name="kinder_besuchsrecht" value="klappt">
+                                    <span>klappt</span>
+                                </label>
+                                <label class="toggle-btn">
+                                    <input type="radio" name="kinder_besuchsrecht" value="zu_regeln">
+                                    <span>zu regeln</span>
+                                </label>
+                                <label class="toggle-btn">
+                                    <input type="radio" name="kinder_besuchsrecht" value="klappt_nicht">
+                                    <span>klappt nicht</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group col-2">
+                            <label for="kindergeldbezieher">Kindergeldbezieher (Wer erhält das Kindergeld?)</label>
+                            <input type="text" id="kindergeldbezieher" name="kindergeldbezieher" placeholder="z.B. Mandant / Frau Müller">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- STEP 5: SUMMARY & SUBMIT -->
+                <section class="form-step" id="step5">
+                    <div class="step-header">
+                        <h2>Zusammenfassung & Absenden</h2>
+                        <p class="step-subtitle">Bitte überprüfen Sie Ihre Angaben vor dem Absenden.</p>
+                    </div>
+
+                    <div id="summaryContent" class="summary-box">
+                        <!-- Summary generated via Javascript -->
+                    </div>
+
+                    <div class="agreement-box">
+                        <label class="checkbox-container">
+                            <input type="checkbox" id="acceptData" required>
+                            <span class="checkmark"></span>
+                            <span class="checkbox-label">Hiermit bestätige ich, dass ich alle Angaben nach bestem Wissen und Gewissen vollständig und wahrheitsgemäß gemacht habe. *</span>
+                        </label>
+                    </div>
+                </section>
+
+                <!-- SUCCESS SCREEN -->
+                <section class="form-step" id="stepSuccess">
+                    <div class="success-box">
+                        <div class="success-icon">✔️</div>
+                        <h2>Erfolgreich übermittelt!</h2>
+                        <p>Vielen Dank. Ihre Daten wurden sicher an den Server der Kanzlei übermittelt.</p>
+                        <p class="success-instructions">Sie können das Tablet jetzt an das Kanzleiteam zurückgeben.</p>
+                        <button type="button" class="btn btn-secondary btn-touch" id="newFormBtn">Neues Blatt ausfüllen</button>
+                    </div>
+                </section>
+                
+                <!-- Navigation Buttons -->
+                <div class="form-navigation" id="formNav" style="display: none;">
+                    <button type="button" class="btn btn-secondary btn-touch" id="prevBtn">Zurück</button>
+                    <button type="button" class="btn btn-primary btn-touch" id="nextBtn">Weiter</button>
+                </div>
+            </form>
+        </main>
+        
+        <footer class="app-footer">
+            <p>&copy; 2026 Mandatsaufnahme-System. Alle Rechte vorbehalten.</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
