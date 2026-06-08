@@ -24,7 +24,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const stepSequences = {
         ehescheidung: [0, 1, 2, 3, 4, 5],
         freiwillige: [0, 1, 2, 4, 5],
-        zivil: [0, 1, 2, 5]
+        zivil: [0, 1, 2, 5],
+        inso: [0, 1, 5]
     };
 
     // Human-readable labels for the progress steps
@@ -50,6 +51,28 @@ document.addEventListener("DOMContentLoaded", () => {
     // Initialize Children list with one empty child row
     addChildRow();
 
+    // Font size slider (Schriftgröße) - scales the form card for tablet readability
+    const fontSizeSlider = document.getElementById("fontSizeSlider");
+    const formCard = document.querySelector(".form-card");
+    const FONT_SCALE_KEY = "mandat_font_scale";
+
+    function applyFontScale(percent) {
+        const zoom = percent / 100;
+        if (formCard) formCard.style.zoom = zoom;
+        if (progressContainer) progressContainer.style.zoom = zoom;
+    }
+
+    if (fontSizeSlider) {
+        const savedScale = parseInt(localStorage.getItem(FONT_SCALE_KEY) || "100", 10);
+        fontSizeSlider.value = savedScale;
+        applyFontScale(savedScale);
+        fontSizeSlider.addEventListener("input", () => {
+            const percent = parseInt(fontSizeSlider.value, 10);
+            applyFontScale(percent);
+            localStorage.setItem(FONT_SCALE_KEY, String(percent));
+        });
+    }
+
     // Event Listeners for Step 0 Selection Cards
     const selectCards = document.querySelectorAll(".select-card");
     selectCards.forEach(card => {
@@ -71,6 +94,40 @@ document.addEventListener("DOMContentLoaded", () => {
             emailInput.setAttribute("required", "required");
         }
     });
+
+    // Gegner ist eine Firma change listener
+    const gegnerIstFirmaCheck = document.getElementById("gegner_ist_firma");
+    const gegnerNameLabel = document.querySelector("label[for='gegner_name']");
+    const gegnerVornameLabel = document.querySelector("label[for='gegner_vorname']");
+    const gegnerGeburtsnameInput = document.getElementById("gegner_geburtsname");
+    const gegnerGeburtsortInput = document.getElementById("gegner_geburtsdatum_ort");
+    const gegnerStaatsangehoerigkeitInput = document.getElementById("gegner_staatsangehoerigkeit");
+
+    if (gegnerIstFirmaCheck) {
+        gegnerIstFirmaCheck.addEventListener("change", () => {
+            const gegnerGeburtsnameGroup = gegnerGeburtsnameInput ? gegnerGeburtsnameInput.closest(".form-group") : null;
+            const gegnerGeburtsortGroup = gegnerGeburtsortInput ? gegnerGeburtsortInput.closest(".form-group") : null;
+            const gegnerStaatsangehoerigkeitGroup = gegnerStaatsangehoerigkeitInput ? gegnerStaatsangehoerigkeitInput.closest(".form-group") : null;
+
+            if (gegnerIstFirmaCheck.checked) {
+                if (gegnerNameLabel) gegnerNameLabel.textContent = "Firmenname";
+                if (gegnerVornameLabel) gegnerVornameLabel.textContent = "Ansprechpartner (optional)";
+                
+                // Hide fields not applicable to companies
+                if (gegnerGeburtsnameGroup) gegnerGeburtsnameGroup.style.display = "none";
+                if (gegnerGeburtsortGroup) gegnerGeburtsortGroup.style.display = "none";
+                if (gegnerStaatsangehoerigkeitGroup) gegnerStaatsangehoerigkeitGroup.style.display = "none";
+            } else {
+                if (gegnerNameLabel) gegnerNameLabel.textContent = "Nachname";
+                if (gegnerVornameLabel) gegnerVornameLabel.textContent = "Vorname";
+                
+                // Show fields back
+                if (gegnerGeburtsnameGroup) gegnerGeburtsnameGroup.style.display = "block";
+                if (gegnerGeburtsortGroup) gegnerGeburtsortGroup.style.display = "block";
+                if (gegnerStaatsangehoerigkeitGroup) gegnerStaatsangehoerigkeitGroup.style.display = "block";
+            }
+        });
+    }
 
     // Navigation and actions
     prevBtn.addEventListener("click", () => navigateStep(-1));
@@ -112,6 +169,21 @@ document.addEventListener("DOMContentLoaded", () => {
                 el.style.display = "none";
             }
         });
+
+        // Show/hide opponent type selector depending on Zivil
+        const gegnerFirmaContainer = document.getElementById("gegner_typ_container");
+        if (gegnerFirmaContainer) {
+            if (verfahren === "zivil") {
+                gegnerFirmaContainer.style.display = "block";
+            } else {
+                gegnerFirmaContainer.style.display = "none";
+                const check = document.getElementById("gegner_ist_firma");
+                if (check && check.checked) {
+                    check.checked = false;
+                    check.dispatchEvent(new Event('change'));
+                }
+            }
+        }
 
         // Initialize progress bar UI
         buildProgressBar();
@@ -365,7 +437,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const verfahrenLabels = {
             ehescheidung: "Ehescheidung und Folgesachen",
             freiwillige: "Freiwillige Gerichtsbarkeit",
-            zivil: "Zivil- & sonstige Angelegenheiten"
+            zivil: "Zivil- & sonstige Angelegenheiten",
+            inso: "Insolvenzsachen"
         };
 
         const verfahrenText = verfahrenLabels[verfahren] || "Unbekannt";
@@ -477,14 +550,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 </div>
             </div>
 
+            ${verfahren !== "inso" ? `
             <div class="summary-section">
                 <h3>2. Gegner</h3>
                 <div class="summary-grid">
-                    <span class="summary-label">Name:</span> <span class="summary-value">${data.gegner_vorname || ''} ${data.gegner_name || ''} ${data.gegner_geburtsname ? '(geb. ' + data.gegner_geburtsname + ')' : ''}</span>
+                    <span class="summary-label">Name:</span> <span class="summary-value">${
+                        (data.gegner_ist_firma === 'true' || data.gegner_ist_firma === 'on' || data.gegner_ist_firma === true)
+                            ? `${data.gegner_name || ''} ${data.gegner_vorname ? '(Ansprechpartner: ' + data.gegner_vorname + ')' : ''}`
+                            : `${data.gegner_vorname || ''} ${data.gegner_name || ''} ${data.gegner_geburtsname ? '(geb. ' + data.gegner_geburtsname + ')' : ''}`
+                    }</span>
                     <span class="summary-label">Anschrift:</span> <span class="summary-value">${data.gegner_strasse_hausnummer || ''}, ${data.gegner_plz_wohnort || ''}</span>
                     ${verfahren === "ehescheidung" && data.gegner_nettoverdienst ? `<span class="summary-label">Beruf / Netto:</span> <span class="summary-value">${data.gegner_beruf || ''} / ${data.gegner_nettoverdienst} €</span>` : ''}
                 </div>
             </div>
+            ` : ''}
 
             ${dynamicSummary}
         `;
@@ -501,6 +580,7 @@ document.addEventListener("DOMContentLoaded", () => {
         data.kinder_sorgerecht = document.getElementById("kinder_sorgerecht").checked ? "gemeinsam" : "";
         data.verfahren_type = verfahrenInput.value;
         data.mandant_email_optout = emailOptout.checked;
+        data.gegner_ist_firma = gegnerIstFirmaCheck ? gegnerIstFirmaCheck.checked : false;
         
         // Grab children
         const children = [];
@@ -600,9 +680,5 @@ document.addEventListener("DOMContentLoaded", () => {
             const today = new Date().toISOString().split('T')[0];
             intakeDateInput.value = today;
         }
-
-        // Hide VA details sub-grid in step 5 elements
-        const vaDetails = document.getElementById('va_details');
-        if (vaDetails) vaDetails.style.display = 'none';
     }
 });

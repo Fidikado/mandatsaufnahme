@@ -4,7 +4,9 @@ import json
 import os
 import socket
 import re
+import html
 from datetime import datetime
+from urllib.parse import urlparse
 
 PORT = 8000
 SUBMISSIONS_DIR = 'submissions'
@@ -24,7 +26,7 @@ def get_local_ip():
 def clean_val(val, suffix=""):
     if val is None or val == "":
         return ""
-    return f"{val}{suffix}"
+    return f"{html.escape(str(val))}{suffix}"
 
 def checkbox(is_checked):
     return '<span class="checkbox-symbol">☒</span>' if is_checked else '<span class="checkbox-symbol">☐</span>'
@@ -33,7 +35,12 @@ def generate_print_html(data):
     verfahren_type = data.get('verfahren_type', 'ehescheidung')
     
     # German title for the sheet
-    title_text = "Mandatsaufnahmebogen in Familiensache" if verfahren_type in ['ehescheidung', 'freiwillige'] else "Mandatsaufnahmebogen in Zivilsache"
+    if verfahren_type in ['ehescheidung', 'freiwillige']:
+        title_text = "Mandatsaufnahmebogen in Familiensache"
+    elif verfahren_type == 'inso':
+        title_text = "Mandatsaufnahmebogen in Insolvenzsache"
+    else:
+        title_text = "Mandatsaufnahmebogen in Zivilsache"
 
     # Parse and format birth date/place
     dob = data.get('mandant_geburtsdatum', '').strip()
@@ -47,7 +54,7 @@ def generate_print_html(data):
 
     # Parse and format phone number and label
     tel_number = data.get('mandant_tel_privat', '').strip()
-    tel_typ = data.get('mandant_tel_typ', 'privat').strip()
+    tel_typ = html.escape(str(data.get('mandant_tel_typ') or 'privat').strip())
     tel_label = f"Tel-Nr. ({tel_typ})"
 
     # Parse and format E-mail (with opt-out check)
@@ -211,53 +218,72 @@ def generate_print_html(data):
     </div>
     """
 
-    # GEGNER Section (Always included)
-    gegner_html = f"""
+    # GEGNER Section (Included if not insolvency)
+    gegner_html = ""
+    if verfahren_type != 'inso':
+        gegner_ist_firma = data.get('gegner_ist_firma') == 'true' or data.get('gegner_ist_firma') is True
+        
+        name_label = "Firmenname:" if gegner_ist_firma else "Name:"
+        vorname_label = "Ansprechpartner:" if gegner_ist_firma else "Vorname:"
+        
+        gegner_geburtsname_val = "" if gegner_ist_firma else data.get('gegner_geburtsname')
+        gegner_vorname_val = data.get('gegner_vorname')
+        gegner_name_val = data.get('gegner_name')
+        gegner_strasse_val = data.get('gegner_strasse_hausnummer')
+        gegner_plz_val = data.get('gegner_plz_wohnort')
+        gegner_email_val = data.get('gegner_email_privat')
+        gegner_geburtsdatum_val = "" if gegner_ist_firma else data.get('gegner_geburtsdatum_ort')
+        gegner_staatsangehoerigkeit_val = "" if gegner_ist_firma else data.get('gegner_staatsangehoerigkeit')
+        gegner_beruf_val = "" if gegner_ist_firma else data.get('gegner_beruf')
+        gegner_arbeitgeber_val = "" if gegner_ist_firma else data.get('gegner_arbeitgeber')
+        gegner_nettoverdienst_val = "" if gegner_ist_firma else data.get('gegner_nettoverdienst')
+
+        gegner_html = f"""
     <div class="section">
         <div class="section-title">Gegner: (*bitte markierte Stellen ausfüllen)</div>
         <div class="form-line">
-            <span class="label">Name:</span>
-            <span class="value">{clean_val(data.get('gegner_name'))}</span>
+            <span class="label">{name_label}</span>
+            <span class="value">{clean_val(gegner_name_val)}</span>
         </div>
         <div class="form-line">
             <span class="label">Geburtsname:</span>
-            <span class="value">{clean_val(data.get('gegner_geburtsname'))}</span>
+            <span class="value">{clean_val(gegner_geburtsname_val)}</span>
         </div>
         <div class="form-line">
-            <span class="label">Vorname:</span>
-            <span class="value">{clean_val(data.get('gegner_vorname'))}</span>
+            <span class="label">{vorname_label}</span>
+            <span class="value">{clean_val(gegner_vorname_val)}</span>
         </div>
         <div class="form-line">
             <span class="label">Straße, Hausnummer:</span>
-            <span class="value">{clean_val(data.get('gegner_strasse_hausnummer'))}</span>
+            <span class="value">{clean_val(gegner_strasse_val)}</span>
         </div>
         <div class="form-line">
             <span class="label">Plz, Wohnort:</span>
-            <span class="value">{clean_val(data.get('gegner_plz_wohnort'))}</span>
+            <span class="value">{clean_val(gegner_plz_val)}</span>
         </div>
         <div class="form-line">
             <span class="label">E-Mail (privat):</span>
-            <span class="value">{clean_val(data.get('gegner_email_privat'))}</span>
+            <span class="value">{clean_val(gegner_email_val)}</span>
         </div>
         <div class="form-line">
             <span class="label">Geburtsdatum, - ort:</span>
-            <span class="value">{clean_val(data.get('gegner_geburtsdatum_ort'))}</span>
+            <span class="value">{clean_val(gegner_geburtsdatum_val)}</span>
         </div>
         <div class="form-line">
             <span class="label">Staatsangehörigkeit:</span>
-            <span class="value">{clean_val(data.get('gegner_staatsangehoerigkeit'))}</span>
+            <span class="value">{clean_val(gegner_staatsangehoerigkeit_val)}</span>
         </div>
         <div class="form-line">
             <span class="label">Beruf:</span>
-            <span class="value">{clean_val(data.get('gegner_beruf'))}</span>
+            <span class="value">{clean_val(gegner_beruf_val)}</span>
         </div>
         <div class="form-line">
             <span class="label">Arbeitgeber:</span>
-            <span class="value">{clean_val(data.get('gegner_arbeitgeber'))}</span>
+            <span class="value">{clean_val(gegner_arbeitgeber_val)}</span>
         </div>
         <div class="form-line">
             <span class="label">Nettoverdienst:</span>
-            <span class="value">{clean_val(data.get('gegner_nettoverdienst'), ' €')}</span>
+            <span class="value">{clean_val(gegner_nettoverdienst_val, ' €' if gegner_nettoverdienst_val else '')}</span>
         </div>
     </div>
     """
@@ -391,33 +417,34 @@ def generate_print_html(data):
 
     # Vermögen, Versorgungsausgleich, Unterhalt
     if verfahren_type == 'ehescheidung':
-        hausrat_geteilt = checkbox(data.get('vermoegen_hausrat') == 'geteilt')
-        hausrat_zuteilen = checkbox(data.get('vermoegen_hausrat') == 'zuteilen')
+        # Diese Abschnitte werden bewusst leer gedruckt und vom Anwalt handschriftlich ausgefüllt (keine Tablet-Eingabe).
+        hausrat_geteilt = checkbox(False)
+        hausrat_zuteilen = checkbox(False)
         
-        va_ja = checkbox(data.get('va_ausgleichspflichten') == 'ja')
-        va_nein = checkbox(data.get('va_ausgleichspflichten') == 'nein')
+        va_ja = checkbox(False)
+        va_nein = checkbox(False)
         
-        unterhalt_zu_regeln = checkbox(data.get('unterhalt') == 'zu_regeln')
-        unterhalt_geregelt = checkbox(data.get('unterhalt') == 'geregelt')
+        unterhalt_zu_regeln = checkbox(False)
+        unterhalt_geregelt = checkbox(False)
         
         extra_sections_html += f"""
         <div class="section" style="page-break-before: always;">
             <div class="section-title">Vermögen:</div>
             <div class="form-line">
                 <span class="label">Grundbesitz (Adresse):</span>
-                <span class="value">{clean_val(data.get('vermoegen_grundbesitz_adresse'))}</span>
+                <span class="value">{clean_val("")}</span>
             </div>
             <div class="form-line">
                 <span class="label">Eigentümer:</span>
-                <span class="value">{clean_val(data.get('vermoegen_grundbesitz_eigentuemer'))}</span>
+                <span class="value">{clean_val("")}</span>
             </div>
             <div class="form-line">
                 <span class="label">Wert (in €):</span>
-                <span class="value">{clean_val(data.get('vermoegen_grundbesitz_wert'))}</span>
+                <span class="value">{clean_val("")}</span>
             </div>
             <div class="form-line">
                 <span class="label">Belastung:</span>
-                <span class="value">{clean_val(data.get('vermoegen_grundbesitz_belastung'))}</span>
+                <span class="value">{clean_val("")}</span>
             </div>
             <div class="form-line"><span class="value">&nbsp;</span></div>
             <div class="form-line"><span class="value">&nbsp;</span></div>
@@ -427,19 +454,19 @@ def generate_print_html(data):
             </div>
             <div class="form-line" style="margin-left: 20px;">
                 <span class="label">an Ehemann:</span>
-                <span class="value">{clean_val(data.get('vermoegen_erbe_ehemann'))}</span>
+                <span class="value">{clean_val("")}</span>
             </div>
             <div class="form-line" style="margin-left: 20px;">
                 <span class="label">an Ehefrau:</span>
-                <span class="value">{clean_val(data.get('vermoegen_erbe_ehefrau'))}</span>
+                <span class="value">{clean_val("")}</span>
             </div>
             <div class="form-line">
                 <span class="label">Lebensversicherungen:</span>
-                <span class="value">{clean_val(data.get('vermoegen_lebensversicherungen'))}</span>
+                <span class="value">{clean_val("")}</span>
             </div>
             <div class="form-line">
                 <span class="label">Sonstiges Vermögen:</span>
-                <span class="value">{clean_val(data.get('vermoegen_sonstiges'))}</span>
+                <span class="value">{clean_val("")}</span>
             </div>
             <div class="form-line">
                 <span class="label">Hausrat:</span>
@@ -455,13 +482,13 @@ def generate_print_html(data):
             </div>
             <div class="form-line" style="margin-left: 20px;">
                 {va_ja} <span class="label" style="width: 80px;">Ja Mann:</span>
-                <span class="value">{clean_val(data.get('va_mann'))}</span>
+                <span class="value">{clean_val("")}</span>
             </div>
             <div class="form-line" style="margin-left: 20px;">
                 {va_nein} <span class="label" style="width: 80px;">Nein Frau:</span>
-                <span class="value" style="width: 150px; flex-grow: 0;">{clean_val(data.get('va_frau'))}</span>
+                <span class="value" style="width: 150px; flex-grow: 0;">{clean_val("")}</span>
                 <span class="label" style="margin-left: 20px;">Differenz:</span>
-                <span class="value">{clean_val(data.get('va_differenz'))}</span>
+                <span class="value">{clean_val("")}</span>
             </div>
         </div>
 
@@ -501,11 +528,15 @@ def generate_print_html(data):
         </div>
         """
 
-    html = f"""<!DOCTYPE html>
+    # HTML-escape title variables to prevent XSS
+    title_vorname = html.escape(str(data.get('mandant_vorname') or '').strip())
+    title_name = html.escape(str(data.get('mandant_name') or '').strip())
+
+    html_doc = f"""<!DOCTYPE html>
 <html lang="de">
 <head>
     <meta charset="UTF-8">
-    <title>Mandatsaufnahmeblatt - {data.get('mandant_vorname', '')} {data.get('mandant_name', '')}</title>
+    <title>Mandatsaufnahmeblatt - {title_vorname} {title_name}</title>
     {style_block}
 </head>
 <body>
@@ -525,15 +556,56 @@ def generate_print_html(data):
 </body>
 </html>
 """
-    return html
+    return html_doc
 
 class IntakeHandler(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        path = parsed.path
+        
+        # Only allow whitelisted static files, everything else is 404
+        if path == '/':
+            self.path = '/index.html'
+        elif path in ['/index.html', '/style.css', '/app.js']:
+            self.path = path
+        else:
+            self.send_error(404, "File not found")
+            return
+            
+        super().do_GET()
+
     def do_POST(self):
         if self.path == '/submit':
-            content_length = int(self.headers['Content-Length'])
-            post_data = self.rfile.read(content_length)
-            
             try:
+                content_length_str = self.headers.get('Content-Length')
+                if content_length_str is None:
+                    self.send_response(400)
+                    self.send_header('Content-Type', 'application/json')
+                    self.end_headers()
+                    response = {'status': 'error', 'message': 'Missing Content-Length header.'}
+                    self.wfile.write(json.dumps(response).encode('utf-8'))
+                    return
+
+                try:
+                    content_length = int(content_length_str)
+                except ValueError:
+                    self.send_response(400)
+                    self.send_header('Content-Type', 'application/json')
+                    self.end_headers()
+                    response = {'status': 'error', 'message': 'Invalid Content-Length header.'}
+                    self.wfile.write(json.dumps(response).encode('utf-8'))
+                    return
+
+                # Check maximum size (2 MB limit)
+                if content_length > 2 * 1024 * 1024:
+                    self.send_response(400)
+                    self.send_header('Content-Type', 'application/json')
+                    self.end_headers()
+                    response = {'status': 'error', 'message': 'Request entity too large (max 2 MB).'}
+                    self.wfile.write(json.dumps(response).encode('utf-8'))
+                    return
+
+                post_data = self.rfile.read(content_length)
                 data = json.loads(post_data.decode('utf-8'))
                 
                 # Ensure submissions dir exists

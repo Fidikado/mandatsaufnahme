@@ -87,6 +87,12 @@ body {
     letter-spacing: -0.5px;
 }
 
+.header-meta {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
 .header-meta .tablet-tip {
     font-size: 13px;
     color: var(--color-text-muted);
@@ -94,6 +100,34 @@ body {
     background: rgba(0, 0, 0, 0.04);
     padding: 6px 12px;
     border-radius: 20px;
+}
+
+/* Font Size Slider */
+.font-size-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+    padding: 6px 14px;
+    border-radius: 20px;
+    box-shadow: var(--shadow-premium);
+}
+
+.font-size-icon {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    color: var(--color-primary);
+    line-height: 1;
+}
+
+.font-size-small { font-size: 13px; }
+.font-size-large { font-size: 21px; }
+
+.font-size-control input[type="range"] {
+    width: 100px;
+    height: 6px;
+    accent-color: var(--color-primary);
+    cursor: pointer;
 }
 
 /* Progress Tracker */
